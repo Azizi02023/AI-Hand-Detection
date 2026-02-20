@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Hand Detection System - Real-time Finger Counting</title>
+    <meta name="description"
+        content="Real-time AI-powered hand detection and finger counting using TensorFlow.js and MediaPipe HandPose">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- TensorFlow.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script>
+
+    <!-- Legacy HandPose Model (more reliable, no NaN coordinate bugs) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/handpose@0.0.7/dist/handpose.min.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="logo-section">
+                <div class="logo-icon">🤚</div>
+                <h1 class="title">AI Hand Detection</h1>
+            </div>
+            <div class="subtitle">Real-time Finger Counting with MediaPipe</div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Video Section -->
+            <div class="video-container">
+                <div class="video-wrapper">
+                    <video id="webcam" autoplay playsinline muted></video>
+                    <canvas id="output-canvas"></canvas>
+                    <img id="processed-frame" alt="Processed video frame">
+
+                    <!-- Status Overlay -->
+                    <div id="status-overlay" class="status-overlay">
+                        <div class="status-content">
+                            <div class="spinner"></div>
+                            <p id="status-text">Initializing camera...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls">
+                    <button id="start-btn" class="btn btn-primary">
+                        <span class="btn-icon">▶</span>
+                        Start Detection
+                    </button>
+                    <button id="pause-btn" class="btn btn-secondary" disabled>
+                        <span class="btn-icon">⏸</span>
+                        Pause Detection
+                    </button>
+                    <button id="clear-history-btn" class="btn btn-tertiary" disabled>
+                        <span class="btn-icon">🗑️</span>
+                        Clear History
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="results-panel">
+                <div class="panel-header">
+                    <h2>Detection Results</h2>
+                    <div class="connection-status" id="connection-status">
+                        <span class="status-dot"></span>
+                        <span class="status-label">Disconnected</span>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="stats-grid">
+                    <!-- Total Fingers Card -->
+                    <div class="stat-card stat-card-primary">
+                        <div class="stat-icon">✋</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total Fingers</div>
+                            <div class="stat-value" id="total-fingers">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Hands Detected Card -->
+                    <div class="stat-card stat-card-secondary">
+                        <div class="stat-icon">👐</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Hands Detected</div>
+                            <div class="stat-value" id="hand-count">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hand Details -->
+                <div class="hand-details" id="hand-details">
+                    <h3>Hand Details</h3>
+                    <div id="hand-info" class="hand-info-empty">
+                        <p>No hands detected</p>
+                        <p class="hint">Show your hand(s) to the camera</p>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="metrics">
+                    <div class="metric-item">
+                        <span class="metric-label">FPS:</span>
+                        <span class="metric-value" id="fps">0</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Latency:</span>
+                        <span class="metric-value" id="latency">0ms</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Total Detections:</span>
+                        <span class="metric-value" id="total-detections">0</span>
+                    </div>
+                </div>
+
+                <!-- Detection History -->
+                <div class="history-section">
+                    <div class="history-header">
+                        <h3>Detection History</h3>
+                        <span class="history-count" id="history-count">0 records</span>
+                    </div>
+                    <div class="history-list" id="history-list">
+                        <p class="history-empty">No detection history yet</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Info Section -->
+        <section class="info-section">
+            <div class="info-card">
+                <h3>📹 How It Works</h3>
+                <ul>
+                    <li>Your webcam captures video in real-time</li>
+                    <li>TensorFlow.js processes frames directly in your browser</li>
+                    <li>MediaPipe HandPose detects 21 landmarks per hand</li>
+                    <li>Results are displayed instantly - no server needed!</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h3>🎯 Features</h3>
+                <ul>
+                    <li>Detect 1 or 2 hands simultaneously</li>
+                    <li>Accurate finger counting (0-5 per hand)</li>
+                    <li>Left/Right hand identification</li>
+                    <li>Real-time performance metrics</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h3>💡 Tips</h3>
+                <ul>
+                    <li>Ensure good lighting for best results</li>
+                    <li>Keep hands clearly visible to camera</li>
+                    <li>Avoid complex backgrounds if possible</li>
+                    <li>Works on desktop and mobile browsers</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Powered by TensorFlow.js & MediaPipe HandPose | Built with ❤️ for AI Innovation</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
